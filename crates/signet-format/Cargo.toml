@@ -1,0 +1,13 @@
+[package]
+name = "signet-format"
+version = "0.1.0"
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+description = "Signet object formats: versioned suites, strict field framing, closed refusal vocabulary."
+
+[lints]
+workspace = true
+
+[dependencies]
+sha2.workspace = true

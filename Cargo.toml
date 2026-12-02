@@ -1,0 +1,61 @@
+# Signet workspace — clean-room internal crypto tooling (Phase 1).
+#
+# Design of record: ~/workspace/pq-tooling-determination-20261202/DETERMINATION.md
+# Name ruled by the Owner 2026-12-02 13:42 PT (`signet`, superseding the
+# determination's working name `ward`); Phase 1 commissioned 13:44 PT.
+#
+# Primitives are NEVER hand-rolled in this tree: every cryptographic
+# primitive comes from the audited RustCrypto crates pinned in
+# Cargo.lock (determination §0, §4.7). Clean-room covers the formats,
+# protocol, and tool design only.
+
+[workspace]
+resolver = "2"
+members = [
+    "crates/signet-format",
+    "crates/signet-kem",
+    "crates/signet-file",
+    "crates/signet-cert",
+    "crates/signet-policy",
+    "crates/signet-attest",
+    "crates/signetd",
+]
+
+[workspace.package]
+edition = "2024"
+license = "MIT OR Apache-2.0"
+rust-version = "1.85"
+
+[workspace.dependencies]
+signet-format = { path = "crates/signet-format" }
+signet-kem = { path = "crates/signet-kem" }
+signet-cert = { path = "crates/signet-cert" }
+# signet-file / signet-policy / signet-attest path deps are added here
+# by the first crate that consumes them (tranche 2: signetd), so the
+# workspace stays free of unused-dependency warnings.
+
+# Audited primitive crates (determination §4.7). Exact resolved versions
+# are pinned in the committed Cargo.lock; a bump is a reviewed act with
+# the known-answer vectors re-run, never a floating update.
+chacha20poly1305 = "0.10"
+ed25519-dalek = { version = "2", features = ["rand_core"] }
+hkdf = "0.12"
+hmac = "0.12"
+ml-kem = "0.3"
+rand_core = { version = "0.6", features = ["getrandom"] }
+scrypt = "0.11"
+sha2 = "0.10"
+x25519-dalek = { version = "2", features = ["static_secrets"] }
+zeroize = "1"
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+
+[workspace.lints.clippy]
+all = "warn"
+pedantic = "warn"
+
+[profile.dev]
+# Deterministic, debuggable test runs; crypto crates optimise themselves
+# via their own profile overrides where it matters.
+debug = 2
