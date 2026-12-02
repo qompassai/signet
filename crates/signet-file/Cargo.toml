@@ -1,0 +1,19 @@
+[package]
+name = "signet-file"
+version = "0.1.0"
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+description = "Signet envelope file encryption (signetfile/1): seal/open over recipient stanzas with an authenticated header and STREAM payload."
+
+[lints]
+workspace = true
+
+[dependencies]
+signet-format.workspace = true
+signet-kem.workspace = true
+chacha20poly1305.workspace = true
+hmac.workspace = true
+rand_core.workspace = true
+sha2.workspace = true
+zeroize.workspace = true
