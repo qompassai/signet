@@ -1,0 +1,13 @@
+[package]
+name = "signet-policy"
+version = "0.1.0"
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+description = "Signet policy surface: APPA-style pure decide() over estate labels (Phase 1: the bloch lane-wall stub)."
+
+[lints]
+workspace = true
+
+[dependencies]
+signet-format.workspace = true
