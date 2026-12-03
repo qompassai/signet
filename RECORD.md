@@ -368,3 +368,70 @@ reasoning is also carried in signetd's crate docs.
 - Phase-2 file migration (age/SOPS estate files), disk-streaming
   seal/open, full label algebra in signet-policy: unchanged from
   the tranche-1 remainder list.
+
+---
+
+# Publication — signet goes public (2026-12-02, evening PT)
+
+Owner ruling 2026-12-02 19:41 PT: signet is published as a PUBLIC
+repository, conditional on a pre-flight sweep of the full history.
+This addendum is the sweep record and the publication record. The
+tranche history of record ends at `07ca8cc`; this addendum lands as
+the publication commit on top of it.
+
+## Pre-flight sweep (gate — PASSED; no real secrets found)
+
+Method: every object in every commit (11 commits, 234 unique blobs,
+229 trees) pattern-scanned — `git grep` across all revisions plus
+`strings` over every binary blob — commit messages and commit
+identities reviewed, and every hit manually classified
+synthetic-fixture vs real. The stop condition (any real secret or
+wrapped production key → halt for an Owner decision) did not trigger.
+
+Per class:
+
+- **PEM / OpenSSH private-key markers:** NONE in any revision.
+- **Service token shapes** (GitHub, AWS, Google, Slack, OpenAI,
+  GitLab patterns): NONE.
+- **`signetca/1` payloads carrying real key bytes:** NONE — no static
+  CA blob exists anywhere in the tree; every CA, holder, and
+  recipient key exercised in tests is generated at runtime
+  (`CaKeypair::generate()`, `HolderKey::generate()`, `Kp::generate()`).
+- **Scrypt-wrapped keys:** NONE static. The only passphrases in the
+  tree are literal test strings (`owner passphrase`,
+  `right passphrase`, `wrong passphrase`, `passphrase`) wrapping keys
+  generated inside the same test — synthetic fixtures, stated
+  explicitly per the commission.
+- **Static key material:** only public known-answer vectors —
+  RFC 7748 §6.1, RFC 8032 §7.1 TEST 1, RFC 8439 §A.5, the FIPS 180-4
+  empty-string digest — plus the vendored-tree pin digest (C1). The
+  sharks audit harness's dealt shares
+  (`sharks-audit/harness-vendored/crate_dealt_shares.json`) protect a
+  deterministic synthetic pattern, `(0u8..32).map(|i| i ^ 0xA5)`,
+  whose generator source sits beside the dump — synthetic fixture.
+  The structured-mode tests seal an example document whose values
+  are the canonical `correct horse battery staple` example string —
+  synthetic fixture.
+- **Estate-internal hostnames / IPs / paths:** no Tailscale IPs, no
+  `.ts.net` names, no primo address or hostname, no owner-account
+  paths. One disclosure class, non-secret: the committed
+  audit-harness build artifacts under
+  `sharks-audit/harness-vendored/target/` (338 objects — `.rlib`,
+  `.rmeta`, `.d` files of public crates) embed `/home/hatch/...`
+  build paths, the agent sandbox account on the build VM. They are
+  published as-is with the history; the disclosure is recorded here
+  so it is a record, not a surprise.
+- **Personal data:** all commits are authored and committed as
+  `Pax (signet tranche-1 lane) <pax@localhost>`. The only real email
+  address in the tree is the upstream sharks author's public
+  crates.io author field in the vendored manifest. No owner
+  personal data anywhere in the history.
+
+## Publication
+
+- **Repo:** https://github.com/qompassai/signet — public, created
+  2026-12-02 via the GitHub API (org `qompassai`, repo id 1481607570).
+- **Push route:** Git Data API (blobs → trees → commits → ref),
+  non-force, each created object's SHA checked against its local
+  counterpart. Read-back verification is appended below as a
+  postscript once the push completes.
