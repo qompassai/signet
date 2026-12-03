@@ -203,3 +203,168 @@ The integration, step by step, against the landed surfaces:
 - The `signet-file` / `signet-policy` / `signet-attest` workspace
   path-deps are added to the root manifest by their first consumer
   (signetd, tranche 2) to keep the workspace warning-free.
+
+---
+
+# Tranche 2 — signetd server, key custody, Shamir key groups
+
+Landed 2026-12-02 (evening) under the sharks audit's conditions
+(`SHARKS-AUDIT.md`, verdict ADOPT-WITH-CONDITIONS). Local git only;
+no remote exists and none was created; no pushes.
+
+## What landed
+
+1. **Vendored sharks 0.5.0** at `crates/sharks-vendored/` with
+   exactly the audit's one-line fix and a recorded hash pin
+   (`crates/sharks-vendored/VENDORED.md`).
+2. **signet-threshold** (new crate): the only signet surface over
+   the vendored crate — `split` / `recover` / `check_threshold`
+   carrying conditions C2–C4, C6, C8.
+3. **signet-file key groups** (determination §4.3): header tag
+   `GROUPS = 5`; `seal_grouped` / `open_multi` / `rewrap_grouped` /
+   `rotate_grouped` beside the ungrouped `rewrap` / `rotate`.
+4. **Structured mode foundation** (`signet-file::structured`,
+   `signetstruct/1`): value-level encryption, path-as-AAD,
+   structure MAC, byte-exact round-trip.
+5. **signetd, the real daemon**: `Daemon` (pinned CA public, holder
+   key, one recipient keypair, act log), length-prefixed field
+   framing over a Unix socket, env-only config, 0600 key-file
+   discipline at startup. The tranche-1 scaffold and its
+   `daemon_not_implemented` refusal are retired.
+6. **signet-format**: `MAGIC_STRUCT` and the threshold/group/cert
+   refusal codes (`threshold_invalid`, `shares_below_threshold`,
+   `share_x_zero`, `share_duplicate_x`, `share_length_mismatch`,
+   `group_threshold_unmet`, `cert_missing`, `cert_holder_mismatch`),
+   each with a stable `as_str` name and a `from_name` round-trip —
+   the daemon's wire format carries refusals by name.
+
+## Audit conditions C1–C8
+
+- **C1 — vendor 0.5.0 with the one-line fix; re-run the whole
+  battery; pin the hash. DISCHARGED.** `diff -r` against the audit
+  extraction: exactly one line differs, `src/math.rs:38`
+  `Uniform::new_inclusive(1, 255)` → `(0, 255)` (the stale comment
+  above it was left untouched to keep the diff one line; noted in
+  VENDORED.md). Tree pin
+  `87ae0b1a17c86d7f1002fb0a90f4f93965ff646309def934a4b7347b1c6f8ccf`
+  (sha256 over the four per-file `"<sha256> src/<name>"` lines),
+  enforced in-tree by signet-threshold's `vendored_tree_matches_the_pin`
+  test. Battery re-run against the vendored bytes — every result
+  matched the audit, no contradiction (the commission's stop
+  condition did not trigger): `verify_gf.py` (LOG/EXP tables
+  byte-match, exhaustive mul/div 0 mismatches, 0x11d irreducible,
+  order of 2 = 255); harness copy at `sharks-audit/harness-vendored/`
+  (KATs 6/6 incl. the 32-byte t=2 case; self round-trip PASS;
+  **[ADV] lines digit-identical to the audit** — the raw crate
+  still exhibits F2/F3/F4/F5 exactly as documented, which is the
+  unconditioned-path half of the adversarial gate); independent
+  Python recovery of crate-dealt shares 3/3 combinations
+  (`sharks-audit/cross_recover.py`); vendored crate suite 14 unit +
+  7 doc + the signet-added F1 integration test, all pass.
+- **C2 — one dealing per secret; re-dealing = rotation.
+  DISCHARGED.** signet-threshold exposes exactly one dealing
+  operation (`split`); signet-file's `rotate` / `rotate_grouped`
+  are the named rotation operations (open, then a fresh seal with
+  a fresh key and a fresh dealing). `rewrap` never re-deals: it
+  re-wraps the same shares under new recipients, payload bytes
+  copied verbatim (asserted byte-identical in tests).
+- **C3 — refuse threshold < 2 and empty secrets. DISCHARGED.**
+  `check_threshold` refuses threshold < 2 (`threshold_invalid`),
+  threshold > share count, and count > 255; `split` refuses an
+  empty secret and secrets over 64 KiB. Tests:
+  `threshold_below_two_is_refused`, `empty_secret_is_refused`,
+  `seal_grouped` threshold-1 refusal at the file layer.
+- **C4 — pre-recovery share hygiene. DISCHARGED.**
+  `signet_threshold::recover` refuses, in order: fewer shares than
+  the threshold (`shares_below_threshold`), any x = 0 share
+  (`share_x_zero` — audit F2), duplicate x (`share_duplicate_x` —
+  audit F3), and mixed share lengths (`share_length_mismatch`).
+  Tests feed the audit's own attack shapes: the (0, 0xEE) crafted
+  share and the (1,2,2) duplicate set both refuse by name.
+- **C5 — shares only inside AEAD envelopes; reconstruction trusted
+  only after unwrap/MAC. DISCHARGED.** In `seal_grouped` each
+  share's y-bytes exist only as the plaintext of a signet-kem
+  stanza (X25519 + ML-KEM-768, AEAD-sealed); the group header
+  carries names, the threshold, share x-coordinates (not secret),
+  and stanzas — never y-bytes. `open_multi` unwraps per group,
+  recovers, and treats the recovered key as untrusted until
+  `verify_header_mac` passes; the mixed-dealing splice test (file
+  B's group stanza in file A, same recipients) recovers a wrong
+  key and refuses at `header_mac_mismatch`. A bit-flipped group
+  stanza refuses at unwrap, before recovery.
+- **C6 — CSPRNG-only dealing; rand ≥ 0.8.6. DISCHARGED.**
+  `split` calls only `Sharks::dealer` (thread_rng / ChaCha12); the
+  seeded-PRNG doc pattern appears nowhere in signet code (the
+  vendored crate's own unit tests use a seeded ChaCha — upstream
+  test code, test-only, unchanged). Cargo.lock resolves the
+  vendored crate's rand to **0.8.8**.
+- **C7 — full lockfile pinning, ahash 0.4.8 named. DISCHARGED.**
+  Cargo.lock is committed; the sharks dependency chain resolves
+  hashbrown 0.9.1 → ahash **0.4.8** (the yanked 0.4.2–0.4.7 range
+  avoided), rand 0.8.8. The vendored tree pin (C1) covers the one
+  dependency that is source, not registry.
+- **C8 — reconstructions in `Zeroizing`. DISCHARGED.**
+  `recover` returns `Zeroizing<Vec<u8>>`; signet-file holds
+  recovered keys in `Zeroizing` through the MAC check and payload
+  decryption.
+
+## Gates (verifier clause)
+
+Expected count stated before the run: **119 tests** (tranche-1
+baseline 60, +1 signet-format, +16 signet-file, +11
+signet-threshold, +22 vendored sharks, +9 signetd over its 1
+scaffold test), derived from `cargo test -- --list` per crate.
+
+| Gate | State | Evidence |
+|---|---|---|
+| Full workspace suite | PASS 119/0 | `cargo test --workspace`, counted mechanically; re-run after fmt, still 119/0 |
+| Clippy `--workspace --all-targets -- -D warnings` | PASS | clean; vendored crate carries manifest-level lint allows (its warnings are upstream's — see below) |
+| rustfmt | PASS (signet crates) | vendored tree deliberately excluded: reformatting it would break the C1 pin |
+| F1 regression (fixed copy) | PASS | `tests/f1_regression.rs`: >0 zero coefficients in 200 dealings × 32 positions |
+| F1 positive control (stock revert) | **TRIPPED** | the same test run in /tmp against a copy with the line reverted to `[1, 255]` FAILS with its named message — the test bites |
+| F2/F3/F4 vs unconditioned path | REPRODUCED | harness-vendored [ADV] lines digit-identical to the audit (raw crate still vulnerable, as documented) |
+| F2/F3/F4 vs shipped path | PASS (refuse) | signet-threshold refusal tests by name |
+| F5 bit-flip / splice | PASS (refuse) | stanza bit-flip refuses at unwrap; mixed-dealing splice refuses at `header_mac_mismatch` |
+| Threshold drill (determination Phase-2 item, landed early) | PASS | 2-of-2 grouped file: one group alone → `group_threshold_unmet`; both → opens; 2-of-3 any-two |
+| signetd custody control | **TRIPPED** | live binary: recipient key file at 0644 → startup refusal naming the permissions; at 0600 → serves, socket bound at 0600 |
+| signetd drills | PASS | no cert → `cert_missing` + log line; expired → `cert_expired`; foreign CA → `cert_signature_invalid`; other holder → `cert_holder_mismatch`; wrong act class → `cert_act_class_denied`; lane-wall (nsfw → general) → `lane_wall_refusal`, nothing signed; happy-path attestation verifies offline; socket round-trip signs |
+| Suite downgrade discipline | PASS (unchanged) | tranche-1 `suite_refused` / `suite_unknown` tests still green in the 119 |
+| ML-KEM FIPS 203 ACVP vectors | HELD-UNTESTED | carried from tranche 1, unchanged |
+| ML-DSA / suite W2 | NOT RUN | Phase-3 gate unchanged |
+
+Vendored-crate warnings, listed not fixed: upstream
+`u8::max_value()` deprecation and the legacy-numeric-constants
+clippy note in `math.rs` — both upstream's; editing them would
+break the one-line-diff property the C1 pin certifies. The
+vendored manifest allows them by name (`deprecated = "allow"`,
+clippy all/pedantic allow); `unsafe_code = "forbid"` holds.
+
+## Deviation recorded (estate rule 13)
+
+The tranche-1 remainder above promised signetd "peer credentials".
+**That line is superseded**: signetd does not perform
+SO_PEERCRED peer-credential checks. The syscall wrapper needs
+libc, which this workspace's `#![forbid(unsafe_code)]` excludes;
+the controls that bind instead are the socket in a 0700 runtime
+directory with 0600 permissions, a CA-issued cert naming the
+daemon's holder key for every act, a `decide()` pass, and the
+pre-act log. Under the determination's T1 (same-uid) model,
+peer credentials would not have bound the caller either way. The
+reasoning is also carried in signetd's crate docs.
+
+## Remainders (named)
+
+- Structured mode: the format + round-trip + refusal discipline
+  are landed; full YAML / JSON / TOML adapters are Phase-2 sweep
+  work (the landed grammar covers ENV-style and simple config
+  documents — the R2 workload's shape).
+- The bloch integration lane (per the tranche-1 design note §8)
+  is unblocked and next; whether `promote`-class acts additionally
+  require a per-act Owner tap is an open question for that lane's
+  commission, not decided here.
+- Group membership changes beyond rewrap (adding/removing a
+  whole group) are a full rotation by design; there is no
+  group-set edit operation.
+- Phase-2 file migration (age/SOPS estate files), disk-streaming
+  seal/open, full label algebra in signet-policy: unchanged from
+  the tranche-1 remainder list.
