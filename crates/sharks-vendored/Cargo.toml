@@ -1,0 +1,57 @@
+# Vendored copy of sharks 0.5.0 — see VENDORED.md for provenance, the
+# one-line RUSTSEC-2024-0398 fix, and the hash pins. This manifest is a
+# packaging trim of the upstream one (benches and the fuzzing feature
+# are not carried); src/ differs from upstream by exactly one line.
+
+[package]
+name = "sharks"
+version = "0.5.0"
+edition = "2018"
+authors = ["Aitor Ruano <codearm@pm.me>"]
+description = "Fast, small and secure Shamir's Secret Sharing library crate (vendored; see VENDORED.md)"
+readme = "VENDORED.md"
+keywords = ["shamir", "secret", "sharing", "share", "crypto"]
+categories = ["algorithms", "cryptography", "mathematics"]
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/c0dearm/sharks"
+
+[dev-dependencies]
+# Carried from upstream so the crate's own unit tests (which deal from
+# a seeded ChaCha in test code only) compile and run in-tree.
+rand_chacha = "0.3"
+
+[dependencies]
+hashbrown = "0.9"
+
+[dependencies.rand]
+version = "0.8"
+default-features = false
+
+[dependencies.zeroize]
+version = "1"
+features = ["zeroize_derive"]
+optional = true
+
+[features]
+default = ["std", "zeroize_memory"]
+std = ["rand/std", "rand/std_rng"]
+zeroize_memory = ["zeroize"]
+# Declared so the upstream `#[cfg(feature = "fuzzing")]` sites check
+# cleanly; the `arbitrary`-backed derive support is NOT carried (see
+# VENDORED.md), so enabling this feature is not supported in-tree.
+fuzzing = ["std"]
+
+# The vendored copy does not inherit the workspace's clippy-pedantic
+# lints: upstream source is kept byte-close (see VENDORED.md), and
+# restyling it would defeat the pin. Upstream's own warnings (the
+# deprecated `u8::max_value` in math.rs) are upstream's: they are
+# allowed here and listed in the tranche-2 record, never edited —
+# editing them would break the one-line-diff property the pin
+# certifies. The family's safety lint holds.
+[lints.rust]
+unsafe_code = "forbid"
+deprecated = "allow"
+
+[lints.clippy]
+all = "allow"
+pedantic = "allow"

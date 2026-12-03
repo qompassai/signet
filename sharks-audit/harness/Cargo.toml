@@ -1,0 +1,10 @@
+[package]
+name = "sharks-audit-harness"
+version = "0.0.0"
+edition = "2021"
+
+[dependencies]
+sharks = { path = "../sharks-0.5.0" }
+rand = "0.8"
+
+[workspace]
