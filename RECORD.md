@@ -435,3 +435,28 @@ Per class:
   non-force, each created object's SHA checked against its local
   counterpart. Read-back verification is appended below as a
   postscript once the push completes.
+
+## Publication postscript — read-back verification (2026-12-02)
+
+- Push completed via the Git Data API: 235 blobs and 230 trees
+  created, every returned SHA equal to its local counterpart; all
+  12 commits recreated SHA-identical, so the remote history is
+  bit-for-bit the local history. `refs/heads/main` created at
+  `29167f194851da605c0d0d2071d5ef7fb0b8534e`.
+- Bootstrap note: the Git Data API refuses an entirely empty
+  repository, so the repo was seeded through the Contents API on a
+  throwaway `seed-bootstrap` branch (one commit carrying this
+  tree's own `.gitignore`). The default branch was then set to
+  `main` and the seed branch deleted; no seed content survives in
+  the published history.
+- Read-back: repo public, default branch `main`; the commit set on
+  `main` equals the local set (12/12, SHA-identical); the recursive
+  tree at the head maps 468 blobs, path-for-path and SHA-for-SHA
+  identical to the local tree, not truncated.
+- Primo mirror `~/.GH/Qompass/signet` repointed from its bundle
+  origin to `git@github.com:qompassai/signet.git` and fast-forwarded
+  to the published head, tree clean.
+- This postscript lands as the commit following `29167f1`. The bloch
+  integration pins signet at the resulting head; the code content
+  there is byte-identical to `07ca8cc` — only this RECORD.md
+  differs.
