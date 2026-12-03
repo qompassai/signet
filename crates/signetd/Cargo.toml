@@ -4,10 +4,15 @@ version = "0.1.0"
 edition.workspace = true
 license.workspace = true
 rust-version.workspace = true
-description = "Signet signing daemon (scaffold): the only component that will hold unwrapped holder keys; narrow local-socket sign/unwrap API."
+description = "Signet signing daemon: the only component that holds unwrapped holder keys; narrow local-socket sign/unwrap API gated by certs and signet-policy decide()."
 
 [lints]
 workspace = true
 
 [dependencies]
 signet-format.workspace = true
+signet-cert.workspace = true
+signet-attest.workspace = true
+signet-policy.workspace = true
+signet-kem.workspace = true
+sha2.workspace = true
