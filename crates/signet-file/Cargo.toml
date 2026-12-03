@@ -4,7 +4,7 @@ version = "0.1.0"
 edition.workspace = true
 license.workspace = true
 rust-version.workspace = true
-description = "Signet envelope file encryption (signetfile/1): seal/open over recipient stanzas with an authenticated header and STREAM payload."
+description = "Signet envelope file encryption (signetfile/1): seal/open over recipient stanzas and Shamir key groups, rewrap/rotate, and structured value-level mode (signetstruct/1), with an authenticated header and STREAM payload."
 
 [lints]
 workspace = true
@@ -12,6 +12,7 @@ workspace = true
 [dependencies]
 signet-format.workspace = true
 signet-kem.workspace = true
+signet-threshold.workspace = true
 chacha20poly1305.workspace = true
 hmac.workspace = true
 rand_core.workspace = true
