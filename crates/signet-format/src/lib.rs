@@ -26,6 +26,9 @@ pub const MAGIC_CERT: &[u8] = b"signetcert/1\n";
 pub const MAGIC_ATTEST: &[u8] = b"signetatt/1\n";
 /// Magic line opening a wrapped CA key object.
 pub const MAGIC_CA_KEY: &[u8] = b"signetca/1\n";
+/// Magic line opening a `signetstruct/1` structured document
+/// (value-level encryption, determination §4.3.5; tranche 2).
+pub const MAGIC_STRUCT: &[u8] = b"signetstruct/1\n";
 
 /// Largest input any parser in the family will accept, in bytes.
 /// Inputs are validated against this before any allocation proportional
@@ -106,6 +109,31 @@ pub enum RefusalCode {
     LaneWallRefusal,
     /// The signing daemon is not implemented yet (scaffold tranche).
     DaemonNotImplemented,
+    /// A threshold parameter is outside the family's floor: threshold
+    /// below 2, above the share/group count, or a zero share count
+    /// (sharks audit C3; closes F4).
+    ThresholdInvalid,
+    /// Fewer distinct shares were presented than the threshold
+    /// requires (sharks audit C4).
+    SharesBelowThreshold,
+    /// A presented share has x = 0 — a forged share that would dictate
+    /// reconstruction (sharks audit C4; closes F2).
+    ShareXZero,
+    /// Two presented shares carry the same x (sharks audit C4;
+    /// closes F3).
+    ShareDuplicateX,
+    /// Presented shares do not all have the expected length
+    /// (sharks audit C4).
+    ShareLengthMismatch,
+    /// Not enough key groups were satisfied to meet the file's group
+    /// threshold (determination §4.3.3).
+    GroupThresholdUnmet,
+    /// A daemon request arrived with no cert at all (determination
+    /// §6, T1 drill: the bare agent gets this and a log line).
+    CertMissing,
+    /// The presented cert names a different holder key than the
+    /// daemon holds, so the daemon cannot act as that principal.
+    CertHolderMismatch,
 }
 
 impl RefusalCode {
@@ -142,7 +170,70 @@ impl RefusalCode {
             Self::AttestationSignatureInvalid => "attestation_signature_invalid",
             Self::LaneWallRefusal => "lane_wall_refusal",
             Self::DaemonNotImplemented => "daemon_not_implemented",
+            Self::ThresholdInvalid => "threshold_invalid",
+            Self::SharesBelowThreshold => "shares_below_threshold",
+            Self::ShareXZero => "share_x_zero",
+            Self::ShareDuplicateX => "share_duplicate_x",
+            Self::ShareLengthMismatch => "share_length_mismatch",
+            Self::GroupThresholdUnmet => "group_threshold_unmet",
+            Self::CertMissing => "cert_missing",
+            Self::CertHolderMismatch => "cert_holder_mismatch",
         }
+    }
+
+    /// Every code in the vocabulary, for the `from_name` round-trip
+    /// test and for consumers that enumerate refusals.
+    pub const ALL: &[Self] = &[
+        Self::InputTooLarge,
+        Self::MagicMismatch,
+        Self::ParseTruncated,
+        Self::ParseTrailingBytes,
+        Self::FieldUnknown,
+        Self::FieldDuplicate,
+        Self::FieldMissing,
+        Self::FieldMalformed,
+        Self::SuiteUnknown,
+        Self::SuiteRefused,
+        Self::StanzaNotFound,
+        Self::UnwrapFailed,
+        Self::HeaderMacMismatch,
+        Self::PayloadTagMismatch,
+        Self::PayloadTruncated,
+        Self::CaUnwrapFailed,
+        Self::CertLifetimeExceedsCap,
+        Self::CertNotYetValid,
+        Self::CertExpired,
+        Self::CertWrongPrincipal,
+        Self::CertActClassDenied,
+        Self::CertSignatureInvalid,
+        Self::AttestationHashMismatch,
+        Self::AttestationContextMismatch,
+        Self::AttestationNotYetValid,
+        Self::AttestationExpired,
+        Self::AttestationSignatureInvalid,
+        Self::LaneWallRefusal,
+        Self::DaemonNotImplemented,
+        Self::ThresholdInvalid,
+        Self::SharesBelowThreshold,
+        Self::ShareXZero,
+        Self::ShareDuplicateX,
+        Self::ShareLengthMismatch,
+        Self::GroupThresholdUnmet,
+        Self::CertMissing,
+        Self::CertHolderMismatch,
+    ];
+
+    /// Decode a code from its stable snake-case name (the daemon wire
+    /// format carries refusal names). Unknown names are refused.
+    ///
+    /// # Errors
+    /// `field_malformed` for a name outside the vocabulary.
+    pub fn from_name(name: &str) -> Result<Self> {
+        Self::ALL
+            .iter()
+            .copied()
+            .find(|code| code.as_str() == name)
+            .ok_or_else(|| Refusal::new(RefusalCode::FieldMalformed, "refusal code name"))
     }
 }
 
@@ -523,6 +614,16 @@ mod tests {
     #[test]
     fn hex_wrong_length_is_refused() {
         let err = hex_decode("00ab", 4).expect_err("short hex refused");
+        assert_eq!(err.code, RefusalCode::FieldMalformed);
+    }
+
+    #[test]
+    fn refusal_codes_round_trip_through_names() {
+        for code in RefusalCode::ALL {
+            let back = RefusalCode::from_name(code.as_str()).expect("own name decodes");
+            assert_eq!(back, *code);
+        }
+        let err = RefusalCode::from_name("not_a_code").expect_err("unknown name refused");
         assert_eq!(err.code, RefusalCode::FieldMalformed);
     }
 

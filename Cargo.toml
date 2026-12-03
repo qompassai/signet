@@ -18,6 +18,8 @@ members = [
     "crates/signet-cert",
     "crates/signet-policy",
     "crates/signet-attest",
+    "crates/signet-threshold",
+    "crates/sharks-vendored",
     "crates/signetd",
 ]
 
@@ -30,9 +32,12 @@ rust-version = "1.85"
 signet-format = { path = "crates/signet-format" }
 signet-kem = { path = "crates/signet-kem" }
 signet-cert = { path = "crates/signet-cert" }
-# signet-file / signet-policy / signet-attest path deps are added here
-# by the first crate that consumes them (tranche 2: signetd), so the
-# workspace stays free of unused-dependency warnings.
+signet-policy = { path = "crates/signet-policy" }
+signet-attest = { path = "crates/signet-attest" }
+signet-threshold = { path = "crates/signet-threshold" }
+# Vendored sharks 0.5.0 with the one-line RUSTSEC-2024-0398 fix
+# (audit condition C1). See crates/sharks-vendored/VENDORED.md.
+sharks = { path = "crates/sharks-vendored" }
 
 # Audited primitive crates (determination §4.7). Exact resolved versions
 # are pinned in the committed Cargo.lock; a bump is a reviewed act with
