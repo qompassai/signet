@@ -210,3 +210,6 @@ mod tests {
         assert_eq!(decide(&req), decide(&req.clone()));
     }
 }
+
+#[cfg(kani)]
+mod verification;
