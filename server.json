@@ -1,0 +1,44 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "_meta": {
+    "io.modelcontextprotocol.registry/publisher-provided": {
+      "ai.qompass/identity": {
+        "about": "https://qompass.ai/about",
+        "contact": "mailto:map@qompass.ai",
+        "cratesIoMaintainer": "https://crates.io/users/PhaedrusFlow",
+        "githubMaintainer": "https://github.com/PhaedrusFlow",
+        "githubOrganization": "https://github.com/qompassai",
+        "gitlabMaintainer": "https://gitlab.com/PhaedrusFlow",
+        "huggingFace": "https://huggingface.co/qompass",
+        "mcpCatalog": "https://qompass.ai/solutions/mcp-servers/",
+        "orcid": "https://orcid.org/0000-0002-0302-4812",
+        "publisher": "Qompass AI",
+        "zenodoCommunity": "https://zenodo.org/communities/qompassai"
+      },
+      "ai.qompass/signet/generated-from": {
+        "date": "2026-12-11",
+        "generator": "fleet shape-cure lane C 2026-12-11 (authored from repo manifest + README; not install-generated)",
+        "sourceCommit": "2629b4c"
+      }
+    }
+  },
+  "description": "Post-quantum file encryption and attestation tooling: hybrid X25519 + ML-KEM-768 envelope files, an offline passphrase-wrapped CA issuing short-lived principal certs, and signed attestations bound to a pure policy gate. signetd serves over a local unix socket from environment-only configuration. This identity enrolment is authored from the repo; the card is a discovery record carrying the /opt invocation of record.",
+  "name": "ai.qompass/signet",
+  "packages": [
+    {
+      "identifier": "signetd",
+      "registryType": "cargo",
+      "transport": {
+        "type": "stdio"
+      },
+      "version": "0.1.0"
+    }
+  ],
+  "repository": {
+    "source": "github",
+    "url": "https://github.com/qompassai/signet"
+  },
+  "title": "Signet",
+  "version": "0.1.0",
+  "websiteUrl": "https://github.com/qompassai/signet"
+}

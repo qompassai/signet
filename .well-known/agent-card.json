@@ -1,0 +1,79 @@
+{
+  "capabilities": {
+    "extensions": [
+      {
+        "description": "This agent's interface is MCP over stdio, not A2A. The card is a capability manifest and discovery record, not an A2A endpoint declaration; no A2A endpoint exists for this agent. The params carry the invocation facts a client config generator needs to wire this server from the card alone.",
+        "params": {
+          "generatedFrom": {
+            "date": "2026-12-11",
+            "generator": "fleet shape-cure lane C 2026-12-11 (authored from repo manifest + README; not install-generated)",
+            "sourceCommit": "2629b4c"
+          },
+          "implementation": "signetd",
+          "interface": "mcp",
+          "invocation": {
+            "args": [],
+            "command": "/opt/signet/bin/signetd",
+            "protocolEra": "2026-07-28",
+            "transport": "unix-socket"
+          },
+          "registryName": "ai.qompass/signet"
+        },
+        "required": false,
+        "uri": "https://qompass.ai/extensions/mcp-interface/v1"
+      }
+    ],
+    "pushNotifications": false,
+    "streaming": false
+  },
+  "defaultInputModes": [
+    "application/json"
+  ],
+  "defaultOutputModes": [
+    "application/json"
+  ],
+  "description": "Post-quantum file encryption and attestation tooling: hybrid X25519 + ML-KEM-768 envelope files, an offline passphrase-wrapped CA issuing short-lived principal certs, and signed attestations bound to a pure policy gate. signetd serves over a local unix socket from environment-only configuration. This identity enrolment is authored from the repo; the card is a discovery record carrying the /opt invocation of record.",
+  "documentationUrl": "https://github.com/qompassai/signet",
+  "name": "Signet",
+  "provider": {
+    "organization": "Qompass AI",
+    "url": "https://qompass.ai"
+  },
+  "skills": [
+    {
+      "description": "Hybrid X25519 + ML-KEM-768 envelope files.",
+      "id": "file-encryption",
+      "name": "File encryption",
+      "tags": [
+        "mcp",
+        "signet"
+      ]
+    },
+    {
+      "description": "Offline passphrase-wrapped CA issuing short-lived principal certs.",
+      "id": "certificate-authority",
+      "name": "Certificate authority",
+      "tags": [
+        "mcp",
+        "signet"
+      ]
+    },
+    {
+      "description": "Signed attestations bound to a pure policy gate, with threshold (Shamir) custody support.",
+      "id": "attestation",
+      "name": "Attestation",
+      "tags": [
+        "mcp",
+        "signet"
+      ]
+    }
+  ],
+  "supportedInterfaces": [
+    {
+      "protocolBinding": "https://qompass.ai/extensions/mcp-interface/v1",
+      "protocolVersion": "1.0",
+      "url": "/opt/signet/bin/signetd"
+    }
+  ],
+  "version": "0.1.0"
+}
