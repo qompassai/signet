@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "signet": {
+      "type": "unix-socket",
+      "command": "/opt/signet/bin/signetd",
+      "args": [],
+      "socket": "${XDG_RUNTIME_DIR}/signetd.sock",
+      "activation": "daemon binds the socket on launch (signetd; SIGNETD_SOCKET overrides the path)",
+      "protocolEra": "2026-07-28"
+    }
+  }
+}
