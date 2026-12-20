@@ -94,7 +94,7 @@ ChaCha20-Poly1305 RFC 8439 §A.5.
 | Attestation propose→promote miniature verifies; substituted bytes → `attestation_hash_mismatch`; context replay → `attestation_context_mismatch`; expired → `attestation_expired`; tampered → `attestation_signature_invalid` | TRIPPED | signet-attest tests, 5/5 |
 | Lane wall: nsfw/nsfw-pure → general denied by name with remedies; monotone join; determinism | TRIPPED | signet-policy tests, 7/7 |
 | RFC KATs (HKDF 5869, X25519 7748, Ed25519 8032, ChaCha20-Poly1305 8439) | TRIPPED | in the kem/cert/file suites above |
-| ML-KEM FIPS 203 full ACVP known-answer vectors | HELD-UNTESTED | Only seed-determinism + encapsulate/decapsulate self-consistency ran; no ACVP vector file was sourced this tranche. The self-consistency control does not substitute for ACVP. |
+| ML-KEM FIPS 203 full ACVP known-answer vectors | ~~HELD-UNTESTED~~ **DISCHARGED 2026-12-20** | Only seed-determinism + encapsulate/decapsulate self-consistency ran; no ACVP vector file was sourced this tranche. The self-consistency control does not substitute for ACVP. **Struck 2026-12-20 (Rule 13): the ACVP vector files were sourced from the primary NIST source and the KAT gate passes 240/240 — see the ACVP discharge addendum at the end of this record.** |
 | ML-DSA (suite W2) | NOT RUN | W1 signs with Ed25519 per the determination; ml-dsa evaluation is Phase 2 and the crate is not yet a dependency. |
 | signetd socket server / key custody | NOT RUN | Scaffold refuses by name; tranche 2. |
 | `sharks` threshold integration | NOT RUN — by commission | Audit-first is the precondition (determination §7); it is the next tranche's opening act, not this one's omission. |
@@ -329,7 +329,7 @@ scaffold test), derived from `cargo test -- --list` per crate.
 | signetd custody control | **TRIPPED** | live binary: recipient key file at 0644 → startup refusal naming the permissions; at 0600 → serves, socket bound at 0600 |
 | signetd drills | PASS | no cert → `cert_missing` + log line; expired → `cert_expired`; foreign CA → `cert_signature_invalid`; other holder → `cert_holder_mismatch`; wrong act class → `cert_act_class_denied`; lane-wall (nsfw → general) → `lane_wall_refusal`, nothing signed; happy-path attestation verifies offline; socket round-trip signs |
 | Suite downgrade discipline | PASS (unchanged) | tranche-1 `suite_refused` / `suite_unknown` tests still green in the 119 |
-| ML-KEM FIPS 203 ACVP vectors | HELD-UNTESTED | carried from tranche 1, unchanged |
+| ML-KEM FIPS 203 ACVP vectors | ~~HELD-UNTESTED~~ **DISCHARGED 2026-12-20** | ~~carried from tranche 1, unchanged~~ **Struck 2026-12-20 (Rule 13): ACVP gate PASS 240/240 — see the ACVP discharge addendum at the end of this record.** |
 | ML-DSA / suite W2 | NOT RUN | Phase-3 gate unchanged |
 
 Vendored-crate warnings, listed not fixed: upstream
@@ -460,3 +460,58 @@ Per class:
   integration pins signet at the resulting head; the code content
   there is byte-identical to `07ca8cc` — only this RECORD.md
   differs.
+
+---
+
+# ACVP discharge — ML-KEM FIPS 203 known-answer gate (2026-12-20)
+
+Owner ruling 2026-12-20 (M-13a / GQ-19a) commissioned the remainder
+named since tranche 1: source the official ML-KEM ACVP vector file
+from primary NIST sources and run it as a KAT gate. Landed on
+branch `pax/signet-acvp-kat-20261220` in the primo mirror
+(`~/.GH/Qompass/signet`); not pushed.
+
+**Source (primary, per the KAT-from-primary-source rule).**
+`usnistgov/ACVP-Server` @ `c719d09ba78c58c8a2083f0967c23fafb2e088bc`,
+`gen-val/json-files/ML-KEM-{keyGen,encapDecap}-FIPS203/internalProjection.json`,
+fetched 2026-12-20. Each download's `git hash-object` equals the
+blob SHA the source repo publishes for it (keyGen
+`e44d0d0d661b45e4feff80cea83dbd55ddc926b1`, encapDecap
+`95d3aef93c4e183152e93992610190d00e05efdf`); SHA-256 and full
+provenance in `crates/signet-kem/tests/vectors/PROVENANCE.md`.
+The files are committed byte-for-byte under
+`crates/signet-kem/tests/vectors/`.
+
+**Gate.** `crates/signet-kem/tests/acvp_mlkem.rs` runs every case
+in both files against the pinned `ml-kem` 0.3.4 — the implementa-
+tion signet consumes — with exact case-count assertions (a
+truncated file fails rather than passing on fewer vectors) and a
+corruption control (`acvp_harness_detects_corruption`) proving
+the comparisons bite. Counts, all parameter sets:
+
+| Class | Run | Pass | Fail |
+|---|---|---|---|
+| keyGen AFT (seed -> ek + expanded dk, byte-exact) | 75 | 75 | 0 |
+| encapsulation AFT (deterministic, c + k byte-exact) | 75 | 75 | 0 |
+| decapsulation VAL (output k == file k, incl. implicit-rejection cases) | 30 | 30 | 0 |
+| encapsulationKeyCheck VAL (modulus check accept/reject) | 30 | 30 | 0 |
+| decapsulationKeyCheck VAL (H(ek) check accept/reject) | 30 | 30 | 0 |
+| **Total** | **240** | **240** | **0** |
+
+ML-KEM-768 alone (signet's parameter set): 80/80. Decapsulation
+VAL semantics, established empirically before the gate was
+written: for "modified ciphertext" cases the file's `k` is the
+implicit-rejection secret, so output equality is the correct
+expectation for all 30; `testPassed` marks the unmodified cases
+and the gate asserts it agrees with the stated reason.
+
+**Tree gates on the branch:** workspace suite 121 passed / 0
+failed (the 119 of record + the 2 ACVP tests); clippy
+`-p signet-kem --all-targets -- -D warnings` clean; rustfmt
+clean. The only manifest change is a `serde_json` dev-dependency
+for signet-kem (vector parsing; Cargo.lock gains the dev-only
+serde_json chain — no runtime dependency changed).
+
+**Remainder after this act:** none for ML-KEM ACVP. ML-DSA /
+suite W2 remains NOT RUN (Phase-3 gate, untouched by this lane).
+
